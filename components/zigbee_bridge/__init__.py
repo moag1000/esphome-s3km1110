@@ -1,8 +1,9 @@
 import esphome.codegen as cg
 import esphome.config_validation as cv
 from esphome import pins, automation
-from esphome.components import uart
+from esphome.components import esp32, uart
 from esphome.const import CONF_ID
+from esphome.core import CORE
 
 DEPENDENCIES = ["uart", "md5"]
 
@@ -85,6 +86,11 @@ async def to_code(config):
     await cg.register_component(var, config)
     await uart.register_uart_device(var, config)
 
+    # ESPHome 2026.9 excludes ESP-IDF's HTTP client by default; start_ota_from_url()
+    # needs it to fetch coordinator firmware. Older releases lack the helper and
+    # still ship the client, hence the hasattr guard.
+    if CORE.is_esp32 and hasattr(esp32, "include_builtin_idf_component"):
+        esp32.include_builtin_idf_component("esp_http_client")
 
     # Existing sensor bindings
     if CONF_COORDINATOR_STATUS in config:
