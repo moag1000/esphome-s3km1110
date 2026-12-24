@@ -491,7 +491,12 @@ void LD2420Component::restart_module_action() {
   ESP_LOGD(TAG, "Restarting");
   this->send_module_restart();
   this->set_timeout(250, [this]() {
-    this->set_config_mode(true);
+    // A mute module costs 3 s per command. Three in a row outlast the 5 s task
+    // watchdog, and the resulting reboot locks the module up again.
+    if (this->set_config_mode(true) == LD2420_ERROR_TIMEOUT) {
+      ESP_LOGE(TAG, ESP_LOG_MSG_COMM_FAIL);
+      return;
+    }
     this->set_system_mode(this->system_mode_);
     this->set_config_mode(false);
   });

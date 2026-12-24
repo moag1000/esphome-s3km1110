@@ -297,6 +297,11 @@ mqtt:
   broker: !secret mqtt_broker
   discovery: false
   topic_prefix: "zigbee_bridge"
+  # Publish from the MQTT task, not from the main loop. A blocking publish waits
+  # up to 10 s when WiFi stalls, the task watchdog fires after 5 s, and a
+  # watchdog reboot skips on_shutdown — so GPIO17 is not latched and the radar
+  # locks up. All 14 reboots from 19 to 24 Dec 2026 followed a dropped connection.
+  idf_send_async: true
 
 ota:
   - platform: esphome
